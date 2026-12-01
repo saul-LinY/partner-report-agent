@@ -213,9 +213,6 @@ export function MemberDetailPage() {
         {snapshot && schedule && <UpdateBar schedule={schedule} />}
         {roster.length > 0 && (
           <nav className="lc-names" aria-label="成员">
-            <span className="lc-names-label" aria-hidden="true">
-              成员
-            </span>
             {roster.map((entry) => (
               <Link
                 key={entry.member.id}

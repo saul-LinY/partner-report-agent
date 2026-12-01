@@ -230,26 +230,19 @@
   background: var(--surface);
   box-shadow: 0 1px 3px rgb(0 0 0 / 0.06);
 }
-.lc-names-label {
-  padding: 0 14px 0 10px;
-  margin-right: 4px;
-  border-right: 1px solid var(--line);
-  color: var(--ink);
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 32px;
-}
 .lc-names a {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  flex: 1 0 auto;
+  justify-content: center;
+  gap: 6px;
   height: 44px;
-  padding: 0 12px 0 18px;
+  padding: 0 7px 0 11px;
   border: 1px solid var(--line);
   border-radius: 9px;
   background: var(--surface-alt);
   color: var(--ink);
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 500;
   text-decoration: none;
   white-space: nowrap;
