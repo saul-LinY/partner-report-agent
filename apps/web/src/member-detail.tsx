@@ -156,8 +156,7 @@ export function MemberDetailPage() {
       name: item.project.projectName,
       color: seriesColor(i),
       turns: recent.filter(
-        (event) =>
-          projects.length <= 1 || event.p === item.project.projectName,
+        (event) => projects.length <= 1 || event.p === item.project.projectName,
       ).length,
     }))
     .filter((share) => share.turns > 0)
@@ -214,14 +213,20 @@ export function MemberDetailPage() {
         {snapshot && schedule && <UpdateBar schedule={schedule} />}
         {roster.length > 0 && (
           <nav className="lc-names" aria-label="成员">
+            <span className="lc-names-label" aria-hidden="true">
+              成员
+            </span>
             {roster.map((entry) => (
               <Link
                 key={entry.member.id}
                 href={`/admin/members/${entry.member.id}`}
                 aria-current={entry.member.id === id ? "page" : undefined}
+                title={`查看 ${entry.member.name} 的 ${entry.projects.length} 个项目`}
               >
                 {entry.member.name}
-                <small>{entry.projects.length}</small>
+                <small aria-label={`${entry.projects.length} 个项目`}>
+                  {entry.projects.length}
+                </small>
               </Link>
             ))}
           </nav>
@@ -287,56 +292,54 @@ export function MemberDetailPage() {
                       </p>
                     )}
                     {blockers.map(({ item, event }) => {
-                            const review =
-                              event.periodKey === schedule.current?.periodKey
-                                ? snapshot.reviews.find(
-                                    (entry) => entry.partnerId === id,
-                                  )
-                                : undefined;
-                            const days = dayDistance(event.date, progress.today);
-                            return (
-                              <article
-                                className="lb-card lb-issue is-block"
-                                key={`${item.project.projectId}:${event.date}:${event.title}`}
-                              >
-                                <div className="lb-issue-bar" />
-                                <div className="lb-issue-body">
-                                  <div className="lb-issue-top">
-                                    <span className="lb-pill is-block">
-                                      {stateText.blocked}
-                                    </span>
-                                    <span className="lb-issue-proj">
-                                      {item.project.projectName}
-                                    </span>
-                                    <span className="lb-issue-since">
-                                      {shortDay(event.date)}出现 ·{" "}
-                                      {days > 0
-                                        ? `截至本期已持续 ${days} 天`
-                                        : "本期内出现"}
-                                    </span>
-                                  </div>
-                                  <h3>{event.title}</h3>
-                                  {event.detail && (
-                                    <p className="lb-issue-detail">
-                                      {event.detail}
-                                    </p>
-                                  )}
-                                  {event.neededSupport && (
-                                    <div className="lb-ask">
-                                      <b>需要你</b>
-                                      <span>{event.neededSupport}</span>
-                                    </div>
-                                  )}
-                                  {event.periodKey && (
-                                    <div className="lb-source">
-                                      来源：{weekLabel(event.periodKey)} 工作卡
-                                      {review &&
-                                        ` · ${reviewNote(member.name, review, timezone)}`}
-                                    </div>
-                                  )}
-                                </div>
-                              </article>
-                            );
+                      const review =
+                        event.periodKey === schedule.current?.periodKey
+                          ? snapshot.reviews.find(
+                              (entry) => entry.partnerId === id,
+                            )
+                          : undefined;
+                      const days = dayDistance(event.date, progress.today);
+                      return (
+                        <article
+                          className="lb-card lb-issue is-block"
+                          key={`${item.project.projectId}:${event.date}:${event.title}`}
+                        >
+                          <div className="lb-issue-bar" />
+                          <div className="lb-issue-body">
+                            <div className="lb-issue-top">
+                              <span className="lb-pill is-block">
+                                {stateText.blocked}
+                              </span>
+                              <span className="lb-issue-proj">
+                                {item.project.projectName}
+                              </span>
+                              <span className="lb-issue-since">
+                                {shortDay(event.date)}出现 ·{" "}
+                                {days > 0
+                                  ? `截至本期已持续 ${days} 天`
+                                  : "本期内出现"}
+                              </span>
+                            </div>
+                            <h3>{event.title}</h3>
+                            {event.detail && (
+                              <p className="lb-issue-detail">{event.detail}</p>
+                            )}
+                            {event.neededSupport && (
+                              <div className="lb-ask">
+                                <b>需要你</b>
+                                <span>{event.neededSupport}</span>
+                              </div>
+                            )}
+                            {event.periodKey && (
+                              <div className="lb-source">
+                                来源：{weekLabel(event.periodKey)} 工作卡
+                                {review &&
+                                  ` · ${reviewNote(member.name, review, timezone)}`}
+                              </div>
+                            )}
+                          </div>
+                        </article>
+                      );
                     })}
                     {resolved.map(({ item, event }) => (
                       <article
@@ -351,7 +354,8 @@ export function MemberDetailPage() {
                               {item.project.projectName}
                             </span>
                             <span className="lb-issue-since">
-                              {shortDay(event.date)}出现 · {shortDay(event.resolvedOn!)}
+                              {shortDay(event.date)}出现 ·{" "}
+                              {shortDay(event.resolvedOn!)}
                               解决
                             </span>
                           </div>
@@ -403,8 +407,8 @@ export function MemberDetailPage() {
                                 focusPeriod !== schedule.current.periodKey && (
                                   <small>
                                     {" "}
-                                    · 本期无新会话，沿用 {weekLabel(focusPeriod)}{" "}
-                                    工作卡
+                                    · 本期无新会话，沿用{" "}
+                                    {weekLabel(focusPeriod)} 工作卡
                                   </small>
                                 )}
                             </b>
@@ -603,7 +607,8 @@ export function MemberDetailPage() {
                     <p className="lc-note">
                       统计与 AI 的交互轮数（{a.timezone}
                       ），已剔除测试、闲聊等无效会话。
-                      {cutoff && `数据截至 ${cutoff}，`}每周一 13:00 随面板更新。
+                      {cutoff && `数据截至 ${cutoff}，`}每周一 13:00
+                      随面板更新。
                     </p>
                   </section>
                 </section>
