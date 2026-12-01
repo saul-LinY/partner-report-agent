@@ -4,16 +4,16 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <channel>
         <title>weekly report</title>
         <item>
-            <title>0.2.14</title>
-            <pubDate>Fri, 27 Nov 2026 18:20:56 +0800</pubDate>
-            <sparkle:version>18</sparkle:version>
-            <sparkle:shortVersionString>0.2.14</sparkle:shortVersionString>
+            <title>0.2.15</title>
+            <pubDate>Tue, 01 Dec 2026 15:06:50 +0800</pubDate>
+            <sparkle:version>19</sparkle:version>
+            <sparkle:shortVersionString>0.2.15</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
             <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
-            <enclosure url="https://github.com/saul-LinY/partner-report-agent/releases/download/macos-v0.2.14/weekly-report-0.2.14-18.zip" length="7847667" type="application/octet-stream" sparkle:edSignature="D6xb0FmrXpzE47DDLEId4Agtsn5KCqUYlE+MCD6o0ainbcL4sfaKEOcCXxVgmGUQHueBbAgeazuD4/1IttrZDA=="></enclosure>
+            <enclosure url="https://github.com/saul-LinY/partner-report-agent/releases/download/macos-v0.2.15/weekly-report-0.2.15-19.zip" length="7858107" type="application/octet-stream" sparkle:edSignature="eXfkayzRX9rISddop0vfWqGqxii3egGr/kAh35lr4h0+WLChPklMsubHUZKQ42jIGi00udmXyiMmsLy6kdDtBg=="></enclosure>
         </item>
     </channel>
 </rss><!-- sparkle-signatures:
-edSignature: ndFBylm9e4XHkdtHXCcGIMKY0AqWU/pPo66mSpoGYQ9k6QXMUq3thjWz8qbuXTIvOBlXMTSc/4fsBC7njlycCg==
+edSignature: R8uAqB2ebykF1w8qiz1zDJGhwke5Kl7QZVrUHEeNCb57pA/G9fZSd0Xr3VxAQPtUTZamZUE8d4B0xOktFGtXBw==
 length: 1157
 -->
