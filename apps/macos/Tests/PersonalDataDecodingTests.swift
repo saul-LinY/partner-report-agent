@@ -122,11 +122,13 @@ final class PersonalDataDecodingTests: XCTestCase {
 
     func testInvestmentFollowsTheLeadershipFigures() throws {
         var data = try decode()  // today is 2026-11-18
-        data.history = .init(from: "2026-08-21", to: "2026-11-18", events: [
+        data.history = .init(period: .init(periodKey: "2026-W47", startsAt: Instant.parse("2026-11-20T09:30:00Z")!, cutoffAt: Instant.parse("2026-11-27T09:30:00Z")!),
+                             from: "2026-08-21", to: "2026-11-18", events: [
             .init(t: "2026-10-01T09:00", p: "旧"),
             .init(t: "2026-10-22T09:00", p: "官网"), .init(t: "2026-11-17T15:00", p: "官网"), .init(t: "2026-11-17T15:30", p: "官网"),
             .init(t: "2026-11-18T10:00", p: "平台"),
         ])
+        XCTAssertEqual(data.publishedLabel, "W47 · 11月20日 17:30 – 11月27日 17:30")
         XCTAssertEqual(data.from28, "2026-10-22")
         XCTAssertEqual(data.turns28, 4)
         XCTAssertEqual(data.activeDays28, 3)

@@ -78,6 +78,12 @@ public enum PersonalActivity {
         return String(format: "%02d:%02d", c.hour ?? 0, c.minute ?? 0)
     }
 
+
+    /// "2026-W47" → "W47"; the whole key when it has no week number.
+    public static func weekLabel(_ periodKey: String) -> String {
+        guard let range = periodKey.range(of: #"W\d+"#, options: .regularExpression) else { return periodKey }
+        return String(periodKey[range])
+    }
     /// "2026-11-17" or "2026-11-17T15:59" → "11月17日".
     public static func monthDay(_ day: String) -> String {
         let pieces = day.prefix(10).split(separator: "-").compactMap { Int($0) }
@@ -163,9 +169,12 @@ extension PersonalData {
     public var elapsedDays: [String] { days.filter { $0 <= today } }
 
     /// "W47" from the period key ("2026-W47"); the whole key when it has no week number.
-    public var weekLabel: String {
-        guard let range = period.periodKey.range(of: #"W\d+"#, options: .regularExpression) else { return period.periodKey }
-        return String(period.periodKey[range])
+    public var weekLabel: String { PersonalActivity.weekLabel(period.periodKey) }
+
+    /// "W47 · 11月20日 17:30 – 11月27日 17:30": the week the leadership panel shows; nil before its first publication.
+    public var publishedLabel: String? {
+        guard let week = history.period else { return nil }
+        return "\(PersonalActivity.weekLabel(week.periodKey)) · \(PersonalActivity.stamp(week.startsAt, timezone: timezone)) – \(PersonalActivity.stamp(week.cutoffAt, timezone: timezone))"
     }
 
     /// "11月17日 11:10 – 11月20日（周五）16:00".
@@ -182,7 +191,7 @@ extension PersonalData {
 
 }
 
-/// 工作投入: the same figures as the leadership page's member view, computed live over `history`.
+/// 工作投入: the leadership page's figures for the member, over the published week's `history`.
 extension PersonalData {
     /// Projects with turns in the window, most first; the order is each project's colour slot.
     public var investmentProjects: [String] {
@@ -190,8 +199,10 @@ extension PersonalData {
         return counts.keys.sorted { counts[$0]! != counts[$1]! ? counts[$0]! > counts[$1]! : $0 < $1 }
     }
 
-    /// The first of the 28 team days ending today.
-    public var from28: String { PersonalActivity.shift(today, by: -27) }
+    /// The last day of the published window (the cutoff day), else today.
+    public var investmentEnd: String { history.to.isEmpty ? today : history.to }
+    /// The first of the 28 team days ending on the published cutoff day.
+    public var from28: String { PersonalActivity.shift(investmentEnd, by: -27) }
     private var recent28: [ActivityEvent] { history.events.filter { $0.t.prefix(10) >= from28 } }
     public var turns28: Int { recent28.count }
     public var activeDays28: Int { Set(recent28.map { $0.t.prefix(10) }).count }

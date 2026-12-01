@@ -30,8 +30,11 @@ struct PersonalDataView: View {
                         if let error = store.personalDataError { errorBanner(error) }
                         PersonalWeekBar(data: data)
                         PersonalKPIs(data: data)
-                        PersonalInvestment(data: data)
-                        PersonalOwnedProjects(data: data)
+                        publishedHeading(data)
+                        if data.history.period != nil {
+                            PersonalInvestment(data: data)
+                            PersonalOwnedProjects(data: data)
+                        }
                     }.padding(.horizontal, 28).padding(.vertical, 22).frame(maxWidth: .infinity, alignment: .leading)
                 }
             } else if let error = store.personalDataError {
@@ -60,7 +63,7 @@ struct PersonalDataView: View {
         HStack(alignment: .center, spacing: 12) {
             VStack(alignment: .leading, spacing: 5) {
                 Text("本周进展").font(.app(size: 23, weight: .semibold)).accessibilityIdentifier("personal-page-title")
-                Text("本周记录进度，以及与leader面板相同的工作投入和负责的项目，实时读取")
+                Text("上方是本周记录进度；下方是leader面板上已发布那一周的工作投入和负责的项目")
                     .font(.app(size: 13)).foregroundStyle(Palette.secondary).accessibilityIdentifier("personal-page-subtitle")
             }
             Spacer()
@@ -68,6 +71,18 @@ struct PersonalDataView: View {
             IconButton(symbol: "arrow.clockwise", help: "刷新本周进展") { reload() }
                 .disabled(store.isLoadingPersonalData).accessibilityIdentifier("personal-data-refresh")
         }.frame(minHeight: 72).padding(.horizontal, 28).padding(.vertical, 8)
+    }
+
+    /// The divider between this week's recording and the published week below it, "W47 · 11月20日 17:30 – 11月27日 17:30".
+    private func publishedHeading(_ data: PersonalData) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(data.publishedLabel ?? "leader面板还没有发布过").font(.app(size: 17, weight: .semibold))
+                .accessibilityIdentifier("personal-published-week")
+            Text(data.publishedLabel == nil
+                 ? "第一次发布后，这里显示与leader面板相同的工作投入和负责的项目。"
+                 : "以下是这一周审核通过、已发布到leader面板的内容，与leader面板一致；本周的进展要等\(data.cutoffWeekday)截止、审核后，在\(data.publishWeekday)发布时更新到这里。")
+                .font(.app(size: 12)).foregroundStyle(Palette.secondary)
+        }.padding(.top, 8)
     }
 
     private func errorBanner(_ message: String) -> some View {

@@ -247,12 +247,17 @@ export type PersonalData = {
   events: Array<{ t: string; p: string }>;
   /** Most turns first; projects with no session this period last. */
   projects: PersonalWeekProject[];
-  /** 工作投入: the member's turns over the activity window up to now, allowed projects only. Dates are team days. */
+  /**
+   * 工作投入 and 负责的项目 come from the latest published leadership snapshot, like the Web panel: `period` is the
+   * published week (null before the first publication); `from`..`to` its activity window ending at the cutoff day;
+   * events of allowed projects only.
+   */
   history: {
+    period: { periodKey: string; startsAt: string; cutoffAt: string } | null;
     from: string;
     to: string;
     events: Array<{ t: string; p: string }>;
   };
-  /** 负责的项目: most turns in the last 28 days first. */
+  /** 负责的项目 of the published week, in the leadership page's order. */
   owned: PersonalOwnedProject[];
 };

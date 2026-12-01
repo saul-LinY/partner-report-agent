@@ -13,8 +13,8 @@ import {
 } from "@partner-report/contracts/project-progress";
 import {
   loadAiActivity,
+  loadLeadershipSnapshot,
   loadProjectProfiles,
-  loadProjectProgress,
   sqlClient as sql,
   weeklyReviewSchedule,
   LeadershipDataError,
@@ -48,15 +48,23 @@ export type PersonalWeekInput = {
   facts: WeekFact[];
   /** All of the member's turns in the activity window, "YYYY-MM-DDTHH:mm" team time. */
   events: Array<{ t: string; p: string }>;
-  /** The activity window's first and last team day. */
-  window: { from: string; to: string };
   /** The member's last activity date per project name, over the activity window. */
   lastActiveDate: Record<string, string>;
   /** Names of the projects the member currently allows to be collected. */
   allowed: ReadonlySet<string>;
   oneLines: ReadonlyMap<string, string>;
-  /** The member's project cards by the leadership page's rule (`memberProjects`), computed live. */
-  memberProjects: MemberProject[];
+  /** The member's part of the latest published leadership snapshot; null before the first publication. */
+  published: {
+    periodKey: string;
+    startsAt: string;
+    cutoffAt: string;
+    /** The snapshot's activity window, team days ending at the cutoff day. */
+    from: string;
+    to: string;
+    events: Array<{ t: string; p: string }>;
+    /** The member's project cards by the leadership page's rule (`memberProjects`). */
+    memberProjects: MemberProject[];
+  } | null;
   lastUpload: { at: Date; status: string } | null;
 };
 
@@ -170,9 +178,21 @@ export function assemblePersonalWeek(input: PersonalWeekInput): PersonalData {
     period.cutoffAt,
     timezone,
   );
-  const history = input.events.filter((event) => input.allowed.has(event.p));
+  const { published } = input;
+  const history = {
+    period: published && {
+      periodKey: published.periodKey,
+      startsAt: published.startsAt,
+      cutoffAt: published.cutoffAt,
+    },
+    from: published?.from ?? "",
+    to: published?.to ?? "",
+    events: (published?.events ?? []).filter((event) =>
+      input.allowed.has(event.p),
+    ),
+  };
   // The leadership page's 负责的项目: projects moving (ok or blocked), in its order; never one the member stopped sharing.
-  const owned: PersonalOwnedProject[] = input.memberProjects
+  const owned: PersonalOwnedProject[] = (published?.memberProjects ?? [])
     .filter(
       (item) =>
         (item.state === "ok" || item.state === "blocked") &&
@@ -214,7 +234,7 @@ export function assemblePersonalWeek(input: PersonalWeekInput): PersonalData {
     },
     events: week,
     projects,
-    history: { ...input.window, events: history },
+    history,
     owned,
   };
 }
@@ -288,7 +308,7 @@ export async function loadPersonalWeek(
   if (!period)
     throw new LeadershipDataError("TEAM_NOT_FOUND", "团队还没有统计周期。");
 
-  const [rows, activity, profiles, progress, allowed, uploads] =
+  const [rows, activity, profiles, snapshot, allowed, uploads] =
     await Promise.all([
       sql<FactRow[]>`
       select session_id, payload from session_facts
@@ -298,7 +318,8 @@ export async function loadPersonalWeek(
       order by source_occurred_at, created_at, id`,
       loadAiActivity(scope, ACTIVITY_DAYS),
       loadProjectProfiles(scope),
-      loadProjectProgress(scope),
+      // The same published data as the leadership panel: the latest reviewed work cards, not this week's unreviewed ones.
+      loadLeadershipSnapshot(scope, now),
       sql<{ name: string }[]>`
       select display_name as name from project_scope_entries
       where tenant_id = ${actor.tenantId} and team_id = ${actor.teamId}
@@ -317,12 +338,28 @@ export async function loadPersonalWeek(
   for (const profile of profiles)
     if (profile.partnerId === actor.partnerId && profile.note.oneLine.text)
       oneLines.set(profile.projectName, profile.note.oneLine.text);
-  // Blockers count from the newest period whose work cards exist, as the leadership page counts its latest card.
-  const [closed] = await sql<{ period_key: string }[]>`
-    select period_key from report_periods
-    where tenant_id = ${actor.tenantId} and team_id = ${actor.teamId}
-      and cutoff_at <= ${now.toISOString()}
-    order by cutoff_at desc limit 1`;
+  const current = snapshot.schedule.current;
+  const published =
+    current && snapshot.progress && snapshot.activity
+      ? {
+          periodKey: current.periodKey,
+          startsAt: current.startsAt,
+          cutoffAt: current.cutoffAt,
+          from: snapshot.activity.from,
+          to: snapshot.activity.to,
+          events:
+            snapshot.activity.members.find(
+              (item) => item.id === actor.partnerId,
+            )?.events ?? [],
+          memberProjects: memberProjects(
+            actor.partnerId,
+            snapshot.progress,
+            snapshot.activity,
+            snapshot.profiles,
+            current.periodKey,
+          ),
+        }
+      : null;
   const [upload] = uploads;
   return assemblePersonalWeek({
     now,
@@ -335,7 +372,6 @@ export async function loadPersonalWeek(
     },
     facts: weekFacts(rows),
     events: mine?.events ?? [],
-    window: { from: activity.from, to: activity.to },
     lastActiveDate: Object.fromEntries(
       Object.entries(mine?.byProject ?? {}).map(([name, project]) => [
         name,
@@ -344,13 +380,7 @@ export async function loadPersonalWeek(
     ),
     allowed: new Set(allowed.map((row) => row.name)),
     oneLines,
-    memberProjects: memberProjects(
-      actor.partnerId,
-      progress,
-      activity,
-      profiles,
-      closed?.period_key,
-    ),
+    published,
     lastUpload: upload
       ? { at: new Date(upload.at), status: upload.status }
       : null,

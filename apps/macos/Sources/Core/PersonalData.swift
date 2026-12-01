@@ -82,20 +82,38 @@ public struct PersonalData: Decodable, Equatable, Sendable {
         public init(t: String, p: String) { self.t = t; self.p = p }
     }
 
-    /// 工作投入: the member's turns over the activity window (about 90 days up to now), allowed projects only.
+    /// 工作投入 / 负责的项目: the latest week published to the leadership panel, as the Web shows it.
     public struct History: Decodable, Equatable, Sendable {
-        /// First and last team day of the window, "YYYY-MM-DD".
+        /// The published week; nil before the first publication.
+        public struct Published: Decodable, Equatable, Sendable {
+            public var periodKey: String
+            public var startsAt: Date
+            public var cutoffAt: Date
+            public init(periodKey: String, startsAt: Date, cutoffAt: Date) { self.periodKey = periodKey; self.startsAt = startsAt; self.cutoffAt = cutoffAt }
+            public init(from decoder: any Decoder) throws {
+                let c = try decoder.container(keyedBy: Keys.self)
+                periodKey = try c.decode(String.self, forKey: .periodKey)
+                startsAt = try Instant.decode(c, .startsAt)
+                cutoffAt = try Instant.decode(c, .cutoffAt)
+            }
+            private enum Keys: String, CodingKey { case periodKey, startsAt, cutoffAt }
+        }
+        public var period: Published?
+        /// First and last team day of the published activity window (it ends on the cutoff day), "YYYY-MM-DD".
         public var from: String
         public var to: String
         public var events: [ActivityEvent]
-        public init(from: String = "", to: String = "", events: [ActivityEvent] = []) { self.from = from; self.to = to; self.events = events }
+        public init(period: Published? = nil, from: String = "", to: String = "", events: [ActivityEvent] = []) {
+            self.period = period; self.from = from; self.to = to; self.events = events
+        }
         public init(from decoder: any Decoder) throws {
             let c = try decoder.container(keyedBy: Keys.self)
+            period = try c.decodeIfPresent(Published.self, forKey: .period)
             from = try c.decodeIfPresent(String.self, forKey: .from) ?? ""
             to = try c.decodeIfPresent(String.self, forKey: .to) ?? ""
             events = try c.decodeIfPresent([ActivityEvent].self, forKey: .events) ?? []
         }
-        private enum Keys: String, CodingKey { case from, to, events }
+        private enum Keys: String, CodingKey { case period, from, to, events }
     }
 
     public var generatedAt: Date?

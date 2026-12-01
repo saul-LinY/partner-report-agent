@@ -1,8 +1,8 @@
 import SwiftUI
 import WeeklyReportCore
 
-/// 工作投入: the leadership page's figures for the member, read live: last 28 days, project shares, and the
-/// day / month activity chart. Only projects the member allows to be uploaded are in `history`.
+/// 工作投入: the leadership panel's figures for the member, from the latest published week: 28 days to its cutoff,
+/// project shares, and the day / month activity chart. Only projects the member allows to be uploaded are in `history`.
 struct PersonalInvestment: View {
     let data: PersonalData
     private enum Mode: Hashable { case day, month }
@@ -10,8 +10,8 @@ struct PersonalInvestment: View {
     @State private var pickedDay: String?
     @State private var pickedMonth: String?
 
-    private var first: String { data.history.from.isEmpty ? data.today : data.history.from }
-    private var last: String { data.history.to.isEmpty ? data.today : data.history.to }
+    private var first: String { data.history.from.isEmpty ? data.investmentEnd : data.history.from }
+    private var last: String { data.investmentEnd }
     /// The day the hour view shows: the one picked, else the latest with turns.
     private var day: String { pickedDay ?? data.lastActiveDay ?? last }
     private var month: String { pickedMonth ?? String(day.prefix(7)) }
@@ -23,7 +23,7 @@ struct PersonalInvestment: View {
             HStack(alignment: .firstTextBaseline, spacing: 12) {
                 Text("工作投入").font(.app(size: 17, weight: .semibold))
                 Spacer(minLength: 8)
-                Text("辅助参考，不代表进展 · 随每次上传更新").font(.app(size: 12)).foregroundStyle(Palette.secondary)
+                Text("辅助参考，不代表进展 · 随面板每周一更新").font(.app(size: 12)).foregroundStyle(Palette.secondary)
             }
             stats
             chartCard
@@ -52,7 +52,8 @@ struct PersonalInvestment: View {
         let shares = data.shares
         let sum = max(1, shares.reduce(0) { $0 + $1.turns })
         return VStack(alignment: .leading, spacing: 8) {
-            Text("各项目投入占比（截至今天的近 28 天）").font(.app(size: 12)).foregroundStyle(Palette.secondary)
+            Text(data.history.period.map { "各项目投入占比（截至 \(PersonalActivity.stamp($0.cutoffAt, timezone: data.timezone)) 的近 28 天）" } ?? "各项目投入占比（近 28 天）")
+                .font(.app(size: 12)).foregroundStyle(Palette.secondary)
             if shares.isEmpty {
                 Text("近 28 天没有交互").font(.app(size: 12)).foregroundStyle(Palette.secondary)
             } else {
@@ -85,7 +86,7 @@ struct PersonalInvestment: View {
             }
             if series.contains(where: { $0.sum > 0 }) {
                 ActivityLines(series: series, axis: mode == .day ? .hours : .days(monthDays),
-                              drawn: mode == .day ? 24 : max(1, monthDays.filter { $0 <= data.today }.count)) { index in
+                              drawn: mode == .day ? 24 : max(1, monthDays.filter { $0 <= last }.count)) { index in
                     if monthDays.indices.contains(index) { pickedDay = monthDays[index]; mode = .day }
                 }
                 .frame(height: 260).accessibilityIdentifier("personal-investment-chart")
@@ -93,7 +94,7 @@ struct PersonalInvestment: View {
                 Text(mode == .day ? "这一天没有交互" : "这个月没有交互").font(.app(size: 13)).foregroundStyle(Palette.secondary)
                     .frame(maxWidth: .infinity, minHeight: 120).accessibilityIdentifier("personal-investment-empty")
             }
-            Text("统计与 AI 的交互轮数（\(data.timezone)），已剔除测试、闲聊等无效会话，只含你同意上传的项目。")
+            Text("统计与 AI 的交互轮数（\(data.timezone)），已剔除测试、闲聊等无效会话，只含你同意上传的项目；数据截至已发布那一周的截止时间。")
                 .font(.app(size: 11)).foregroundStyle(Palette.secondary)
         }
         .padding(16).background(.white, in: RoundedRectangle(cornerRadius: 8)).overlay(RoundedRectangle(cornerRadius: 8).stroke(Palette.line))

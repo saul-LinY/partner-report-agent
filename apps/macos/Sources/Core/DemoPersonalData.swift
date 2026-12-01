@@ -75,15 +75,19 @@ extension DemoRepository {
             PersonalWeekProject(name: "AI_novel", oneLine: "短篇改编为分支互动小说", lastActiveDate: lastRecorded),
         ]
 
-        // 工作投入: four weeks of earlier turns before this week's, deterministic so screenshots stay stable.
+        // 工作投入: the published previous week (cut off last Friday 16:00), four weeks of turns up to it.
         let mix = [novel, novel, partner, novel, headroom, partner, novel]
-        let earlier = (1...27).flatMap { back -> [PersonalData.ActivityEvent] in
-            let day = PersonalActivity.shift(eventDay, by: -back)
-            let count = back % 6 == 0 ? 0 : (back * 7) % 11 + 2
-            return (0..<count).map { i in .init(t: "\(day)T\(String(format: "%02d", 9 + (i * 5 + back) % 9)):\(String(format: "%02d", (i * 13) % 60))", p: mix[(i + back) % mix.count]) }
+        let publishedEnd = PersonalActivity.shift(eventDay, by: -3)
+        let earlier = (0...27).flatMap { back -> [PersonalData.ActivityEvent] in
+            let day = PersonalActivity.shift(publishedEnd, by: -back)
+            let count = back % 6 == 5 ? 0 : (back * 7) % 11 + 2
+            return (0..<count).map { i in .init(t: "\(day)T\(String(format: "%02d", 9 + (i * 5 + back) % 7)):\(String(format: "%02d", (i * 13) % 60))", p: mix[(i + back) % mix.count]) }
         }
-        let history = PersonalData.History(from: PersonalActivity.shift(eventDay, by: -89), to: PersonalActivity.day(of: now, timezone: timezone),
-                                           events: (earlier + events).sorted { $0.t < $1.t })
+        let history = PersonalData.History(
+            period: .init(periodKey: "\(calendar.component(.yearForWeekOfYear, from: monday))-W\(String(format: "%02d", calendar.component(.weekOfYear, from: monday) - 1))",
+                          startsAt: at(day: -7, 11, 10), cutoffAt: at(day: -3, 16, 0)),
+            from: PersonalActivity.shift(publishedEnd, by: -89), to: publishedEnd,
+            events: earlier.sorted { $0.t < $1.t })
         let owned = [
             PersonalOwnedProject(
                 name: novel, oneLine: "面向欧美读者的英文故事阅读与创作应用", focus: "打通会员付费闭环，准备商店上架",

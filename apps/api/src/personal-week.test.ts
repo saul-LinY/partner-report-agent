@@ -84,7 +84,6 @@ const base = (over: Partial<PersonalWeekInput> = {}): PersonalWeekInput => ({
     { t: "2026-11-18T10:40", p: "B" },
     { t: "2026-11-18T10:41", p: "B" },
   ],
-  window: { from: "2026-08-21", to: "2026-11-18" },
   lastActiveDate: {
     A: "2026-11-18",
     B: "2026-11-18",
@@ -93,12 +92,24 @@ const base = (over: Partial<PersonalWeekInput> = {}): PersonalWeekInput => ({
   },
   allowed: new Set(["A", "B", "Old"]),
   oneLines: new Map([["A", "甲项目"]]),
-  memberProjects: [
-    card("B", "blocked", null, 2, note("  ", { status: "乙现状" })),
-    card("Old", "stalled", "旧重点", 9),
-    card("A", "ok", "甲重点", 6, note("甲项目", { intro: "甲简介" })),
-    card("Gone", "ok", "不再授权", 1),
-  ],
+  published: {
+    periodKey: "2026-W46",
+    startsAt: "2026-11-10T03:10:00.000Z",
+    cutoffAt: "2026-11-13T08:00:00.000Z",
+    from: "2026-08-16",
+    to: "2026-11-13",
+    events: [
+      { t: "2026-11-12T09:00", p: "A" },
+      { t: "2026-11-13T09:00", p: "B" },
+      { t: "2026-11-13T09:30", p: "Gone" },
+    ],
+    memberProjects: [
+      card("B", "blocked", null, 2, note("  ", { status: "乙现状" })),
+      card("Old", "stalled", "旧重点", 9),
+      card("A", "ok", "甲重点", 6, note("甲项目", { intro: "甲简介" })),
+      card("Gone", "ok", "不再授权", 1),
+    ],
+  },
   lastUpload: { at: new Date("2026-11-17T08:00:00Z"), status: "completed" },
   ...over,
 });
@@ -198,15 +209,18 @@ describe("assemblePersonalWeek", () => {
     ).toBeNull();
   });
 
-  it("gives 工作投入 only allowed turns, and 负责的项目 the leadership page's moving projects that are still allowed", () => {
-    const data = assemblePersonalWeek(
-      base({
-        events: [...base().events, { t: "2026-11-18T10:42", p: "Gone" }],
-      }),
-    );
-    expect(data.history.from).toBe("2026-08-21");
-    expect(data.history.events.map((e) => e.p)).not.toContain("Gone");
-    expect(data.history.events).toHaveLength(5);
+  it("reads 工作投入 and 负责的项目 from the published week, allowed projects only, not this week's live turns", () => {
+    const data = assemblePersonalWeek(base());
+    expect(data.history.period).toEqual({
+      periodKey: "2026-W46",
+      startsAt: "2026-11-10T03:10:00.000Z",
+      cutoffAt: "2026-11-13T08:00:00.000Z",
+    });
+    expect(data.history.to).toBe("2026-11-13");
+    expect(data.history.events).toEqual([
+      { t: "2026-11-12T09:00", p: "A" },
+      { t: "2026-11-13T09:00", p: "B" },
+    ]);
     expect(data.owned).toEqual([
       {
         name: "B",
@@ -227,5 +241,16 @@ describe("assemblePersonalWeek", () => {
         openIssues: ["风险一"],
       },
     ]);
+  });
+
+  it("has no 工作投入 or 负责的项目 before the first publication", () => {
+    const data = assemblePersonalWeek(base({ published: null }));
+    expect(data.history).toEqual({
+      period: null,
+      from: "",
+      to: "",
+      events: [],
+    });
+    expect(data.owned).toEqual([]);
   });
 });
